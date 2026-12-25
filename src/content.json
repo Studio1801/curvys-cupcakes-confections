@@ -1,0 +1,196 @@
+{
+  "cta": "Build your order",
+  "hint": "or pick a treat from the counter",
+  "ask": "What are we",
+  "party": "celebrating?",
+  "bakesIntro": "Everything is custom. Pick a starting point and tell Sara the rest.",
+  "strip": "Wedding cakes\nBirthday cakes\nDessert tables\nGluten free\nVegan\nAllergy friendly\nCookies",
+  "bakes": [
+    {
+      "title": "Custom cakes",
+      "text": "Weddings, birthdays and showers.",
+      "price": "[price]",
+      "link": "Order a custom cake",
+      "photo": {
+        "src": "img:floral-bright",
+        "alt": "White buttercream cake with piped blue, purple and yellow flowers"
+      }
+    },
+    {
+      "title": "Cupcakes",
+      "text": "Mix the flavors. Match the party.",
+      "price": "[price]",
+      "link": "Order cupcakes",
+      "photo": {
+        "src": "img:butterscotch",
+        "alt": "Cupcakes with swirled frosting, caramel drizzle and butterscotch chips"
+      }
+    },
+    {
+      "title": "Holidays",
+      "text": "Easter, Halloween and every party between.",
+      "price": "[price]",
+      "link": "Order holiday cupcakes",
+      "photo": {
+        "src": "img:easter",
+        "alt": "Easter cupcakes topped with chocolate nests and foil eggs"
+      }
+    },
+    {
+      "title": "Kids’ cakes",
+      "text": "Unicorns, or whatever they love this week.",
+      "price": "[price]",
+      "link": "Order a kids’ cake",
+      "photo": {
+        "src": "img:unicorn",
+        "alt": "Unicorn cake with a gold horn and buttercream flowers"
+      }
+    }
+  ],
+  "buildTitle": "Build your perfect bite",
+  "cakes": [
+    {
+      "id": "Chocolate",
+      "name": "Chocolate",
+      "color": "#4b2418",
+      "on": true
+    },
+    {
+      "id": "Vanilla",
+      "name": "Vanilla",
+      "color": "#f0c66a",
+      "on": true
+    },
+    {
+      "id": "Red velvet",
+      "name": "Red velvet",
+      "color": "#9c1a2b",
+      "on": true
+    },
+    {
+      "id": "Alcohol-infused",
+      "name": "Alcohol-infused",
+      "color": "#cf8436",
+      "on": true
+    }
+  ],
+  "frosts": [
+    {
+      "id": "Secret recipe vanilla",
+      "name": "Secret recipe vanilla",
+      "color": "#fff0cb",
+      "on": true
+    },
+    {
+      "id": "Cream cheese",
+      "name": "Cream cheese",
+      "color": "#fffdf8",
+      "on": true
+    },
+    {
+      "id": "Key lime",
+      "name": "Key lime",
+      "color": "#c9e58a",
+      "on": true
+    },
+    {
+      "id": "Strawberry",
+      "name": "Strawberry",
+      "color": "#f79db4",
+      "on": true
+    }
+  ],
+  "tops": [
+    {
+      "id": "sprinkles",
+      "name": "Sprinkles",
+      "on": true
+    },
+    {
+      "id": "choc",
+      "name": "Chocolate drizzle",
+      "on": true
+    },
+    {
+      "id": "caramel",
+      "name": "Caramel drizzle",
+      "on": true
+    },
+    {
+      "id": "berry",
+      "name": "Strawberry",
+      "on": true
+    },
+    {
+      "id": "candle",
+      "name": "Candle",
+      "on": true
+    }
+  ],
+  "ideas": [
+    {
+      "name": "Hazelnut drip",
+      "photo": {
+        "src": "img:hazelnut",
+        "alt": ""
+      }
+    },
+    {
+      "name": "Blue swirl",
+      "photo": {
+        "src": "img:bluepink",
+        "alt": ""
+      }
+    },
+    {
+      "name": "Piped heart",
+      "photo": {
+        "src": "img:heart-bright",
+        "alt": ""
+      }
+    },
+    {
+      "name": "Lime and cream",
+      "photo": {
+        "src": "img:lime",
+        "alt": ""
+      }
+    },
+    {
+      "name": "Green and gold",
+      "photo": {
+        "src": "img:greengold",
+        "alt": ""
+      }
+    }
+  ],
+  "stepsTitle": "From idea to cake box",
+  "steps": [
+    {
+      "title": "Share the idea",
+      "text": "Your date, your headcount and a photo if you have one. More notice is always better."
+    },
+    {
+      "title": "Get your price",
+      "text": "Sara checks her calendar and replies with a quote. Nothing is booked until you both agree."
+    },
+    {
+      "title": "Bring it home",
+      "text": "Collect your order in Brookfield. [Pickup times and delivery options]"
+    }
+  ],
+  "sara": {
+    "title": "Teacher by day, baker by heart",
+    "text": "Sara is a school teacher and the person behind every Curvy's order. She has been baking for Brookfield-area families for years.\n\n[A few lines from Sara: how she started, and the bake she's proudest of.]",
+    "photo": null,
+    "caption": "magick in every bite"
+  },
+  "business": {
+    "town": "Brookfield, Connecticut",
+    "phone": "203-751-3799",
+    "email": "curvysconfections@gmail.com",
+    "instagram": "https://www.instagram.com/curvys_ct",
+    "facebook": "https://www.facebook.com/curvyscupcakesandconfections",
+    "pickup": "[Pickup address and times]"
+  }
+}
