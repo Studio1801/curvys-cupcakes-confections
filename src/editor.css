@@ -340,3 +340,4 @@ input[type="search"] { flex: 1 1 12rem; min-height: 44px; min-width: 0; padding:
   .od-reading .od-list, .od-reading .od-bar { display: none; } .od-reading .od-main { display: block; } .od-back { display: inline-flex; margin: -.5rem 0 .6rem -.5rem; min-height: 44px; font-size: 1rem; } .od-head h1 { font-size: 1.35rem; }
 }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+.od-cols > .panel { margin-bottom: 0; }

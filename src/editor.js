@@ -227,7 +227,7 @@ addEventListener('message', (e) => {
 /* ---------- drawing the editor ---------- */
 function render() {
   const od = view === 'orders', part = (id, label) => '<button type="button" data-act="area" data-value="' + id + '"' + (id === view ? ' aria-current="page"' : '') + '>' + label + '</button>';
-  app.innerHTML = '<header class="top"><div class="top-row"><img src="' + imgs.logo + '" alt="Curvy’s Cupcakes and Confections" width="82" height="54"><nav class="areas" aria-label="Orders or website">' + part('orders', 'Orders') + part('editor', 'Edit website') + '</nav><span class="spacer"></span><button type="button" class="quiet" data-act="view">View <span class="lg">web</span>site</button></div>' +
+  app.innerHTML = '<header class="top"><div class="top-row"><img src="' + imgs.logo + '" alt="Curvy’s Cupcakes and Confections" width="82" height="54"><nav class="areas" aria-label="Orders or website">' + part('orders', 'Orders') + part('editor', 'Edit website') + '</nav><span class="spacer"></span><button type="button" class="quiet" data-act="view"><span>View <span class="lg">web</span>site</span></button></div>' +
     (od ? '' : '<nav class="tabs" role="tablist" aria-label="Parts of the website">' + tabs.map(([id, l]) => '<button type="button" role="tab" data-act="tab" data-tab="' + id + '" aria-selected="' + (id === tab) + '">' + l + '</button>').join('') + '<span class="tab-ink" aria-hidden="true"></span></nav>') + '</header>' +
     '<main id="view">' + (od ? views.orders() : views[tab]()) + '</main>' +
     '<p class="demo-note">Demo: ' + (od ? 'these orders are examples, and everything' : 'everything') + ' saves in this browser only. <button type="button" class="quiet" data-act="reset">Start over</button></p>' +
