@@ -10,7 +10,6 @@ const statuses = [['new', 'New request'], ['confirmed', 'Confirmed'], ['baking',
 const esc = (v = '') => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const pic = (src) => src?.startsWith('img:') ? imgs[src.slice(4)] || '' : src || '';
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const day = (n) => { const d = new Date(Date.now() + n * 864e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 
 /* Saved in this browser. If the browser doesn't allow that, it lasts until the page closes. */
@@ -60,7 +59,7 @@ function ask(text, yes, red) {
     d.innerHTML = '<p>' + esc(text) + '</p><div><button type="button" class="secondary" data-no>Cancel</button><button type="button" class="primary' + (red ? ' red' : '') + '" data-yes>' + esc(yes) + '</button></div>';
     document.body.append(d); let answer = false;
     d.addEventListener('click', (e) => { if (e.target.closest('[data-yes]')) { answer = true; d.close(); } else if (e.target.closest('[data-no]') || e.target === d) d.close(); });
-    d.addEventListener('close', () => { d.remove(); done(answer); }); d.showModal();
+    d.addEventListener('close', () => { setTimeout(() => d.remove(), 260); done(answer); }); d.showModal();
   });
 }
 function field(path, label, o = {}) {
@@ -125,17 +124,18 @@ const line = (o) => when(o) + (o.servings ? ' · ' + o.servings + ' servings' : 
 const who = (o) => o.name.replace(/ Example$/, '');
 const first = (o) => who(o).split(' ')[0];
 
-const orderFilters = () => [['all', 'All', orders.length], ...shelves.map(([k, , l]) => [k, l, shelf(k).length])].map(([k, l, n]) => '<button type="button" data-act="filter" data-value="' + k + '" aria-pressed="' + (k === filter) + '">' + l + ' <b>' + n + '</b></button>').join('');
+const orderFilters = () => [['all', 'All'], ...shelves.map(([k, , l]) => [k, l])].map(([k, l]) => '<button type="button" data-act="filter" data-value="' + k + '" aria-pressed="' + (k === filter) + '">' + l + ' <b></b></button>').join('');
 function orderList() {
-  const parts = shelves.filter(([k]) => filter === 'all' || filter === k).map(([k, title]) => { const l = shelf(k).filter(matches); return l.length ? '<h2>' + title + '</h2>' + l.map((o) => '<button type="button" class="od-row" data-act="read" data-code="' + o.code + '"' + (o.code === picked ? ' aria-current="true"' : '') + '>' + (o.shot ? '<img src="' + esc(pic(o.shot)) + '" alt="">' : '<span class="od-blank" aria-hidden="true">' + esc((o.title || '?').charAt(0)) + '</span>') + '<span class="od-text"><strong>' + esc(who(o) || 'No name yet') + '</strong><span>' + esc(o.title || 'New order') + '</span><span class="soft">' + esc(when(o)) + '</span></span>' + pill(o) + '</button>').join('') : ''; }).join('');
-  return parts || '<p class="hint od-none">' + (search.trim() ? 'Nothing matches “' + esc(search.trim()) + '”.' : filter === 'all' ? 'No orders yet. Requests from the website show up here.' : 'Nothing here right now.') + '</p>';
+  const row = (o) => '<button type="button" class="od-row" data-act="read" data-code="' + o.code + '">' + (o.shot ? '<img src="' + esc(pic(o.shot)) + '" alt="">' : '<span class="od-blank" aria-hidden="true">' + esc((o.title || '?').charAt(0)) + '</span>') + '<span class="od-text"><strong>' + esc(who(o) || 'No name yet') + '</strong><span>' + esc(o.title || 'New order') + '</span><span class="soft">' + esc(when(o)) + '</span></span>' + pill(o) + '</button>';
+  const items = shelves.filter(([k]) => filter === 'all' || filter === k).flatMap(([k, title]) => { const l = shelf(k).filter(matches); return l.length ? [['title-' + k, '<h2>' + title + '</h2>'], ...l.map((o) => [o.code, row(o)])] : []; });
+  return items.length ? items : [['none', '<p class="hint od-none">' + (search.trim() ? 'Nothing matches “' + esc(search.trim()) + '”.' : filter === 'all' ? 'No orders yet. Requests from the website show up here.' : 'Nothing here right now.') + '</p>']];
 }
 function orderPage(o) {
   if (!o) return '<div class="od-empty"><p>Pick an order from the list.</p></div>';
   const at = statuses.findIndex(([k]) => k === o.status), pics = (o.shot ? '<img src="' + esc(pic(o.shot)) + '" alt="What they built">' : '') + (o.photo ? '<img class="ins" src="' + esc(o.photo) + '" alt="Their inspiration photo">' : '');
   return '<button type="button" class="quiet od-back" data-act="to-list">← All orders</button>' +
     '<header class="od-head"><div><h1>' + esc(headline(o)) + '</h1><p>' + esc(line(o)) + '</p></div><span class="od-code">' + o.code + '</span></header>' +
-    '<ol class="track" aria-label="Where the order is">' + statuses.map(([k, l], i) => '<li' + (i <= at ? ' class="on"' : '') + '><button type="button" data-act="status" data-code="' + o.code + '" data-value="' + k + '"' + (i === at ? ' aria-current="step"' : '') + '><i aria-hidden="true">' + (i < at ? '✓' : i + 1) + '</i>' + l + '</button></li>').join('') + '</ol>' +
+    '<ol class="track" aria-label="Where the order is">' + statuses.map(([k, l], i) => '<li class="' + (i <= at ? 'on' : '') + (i < at ? ' past' : '') + '"><button type="button" data-act="status" data-code="' + o.code + '" data-value="' + k + '"' + (i === at ? ' aria-current="step"' : '') + '><i aria-hidden="true"><b>' + (i + 1) + '</b><svg viewBox="0 0 16 16"><path d="M3 8.500l3.400 3.400L13 4.800"/></svg></i>' + l + '</button></li>').join('') + '</ol>' +
     '<div class="od-cols"><section class="panel"><h2>The order</h2><div class="facts' + (pics ? '' : ' no-pic') + '">' + (pics ? '<div>' + pics + '</div>' : '') + '<dl data-facts>' + facts(o) + '</dl></div>' +
     '<div class="contact">' + (o.phone ? '<a class="secondary" href="tel:' + digits(o.phone) + '">Call</a><a class="secondary" href="sms:' + digits(o.phone) + '">Text</a>' : '') + (o.email ? '<a class="secondary" href="mailto:' + esc(o.email) + '?subject=' + encodeURIComponent('Your Curvy’s order ' + o.code) + '">Email</a>' : '') + '</div>' +
     '<details class="more-info" data-info="' + o.code + '"' + (openInfo.has(o.code) ? ' open' : '') + '><summary>Edit order details</summary>' + of(o, 'title', 'Flavors or name', { max: 90 }) + of(o, 'sub', 'Details', { max: 160 }) + '<div class="row">' + of(o, 'name', 'Customer', { max: 80 }) + of(o, 'servings', 'Servings', { type: 'number' }) + '</div><div class="row">' + of(o, 'phone', 'Phone', { type: 'tel', max: 30 }) + of(o, 'email', 'Email', { type: 'email', max: 120 }) + '</div>' + of(o, 'allergies', 'Allergies', { max: 200 }) + of(o, 'notes', 'Notes', { area: true, rows: 2, max: 800 }) +
@@ -144,11 +144,35 @@ function orderPage(o) {
     '<section class="panel"><h2>Their order page</h2><p class="help">What your customer sees. It updates when you change something here.</p><div class="link-row"><input type="text" id="l-' + o.code + '" aria-label="Link to their order page" readonly value="' + esc(link(o.code).replace(/^https?:\/\//, '')) + '"><button type="button" class="secondary" data-act="copy" data-code="' + o.code + '">Copy</button></div><button type="button" class="secondary add" data-act="see" data-code="' + o.code + '">See their page</button>' + (web ? '<p class="hint">In this demo the link only opens in this browser.</p>' : '') + '</section></div></div>';
 }
 views.orders = () => '<div class="od-bar"><div class="od-filters" role="group" aria-label="Show">' + orderFilters() + '</div><input type="search" id="od-search" aria-label="Search orders" placeholder="Search name or flavor" value="' + esc(search) + '"><button type="button" class="primary" data-act="add-order">+ New order</button></div>' +
-  '<div class="od"><nav class="od-list" aria-label="Orders">' + orderList() + '</nav><div class="od-main">' + orderPage(orderOf(picked)) + '</div></div>';
-const drawList = () => { const l = app.querySelector('.od-list'); if (!l) return; l.innerHTML = orderList(); app.querySelector('.od-filters').innerHTML = orderFilters(); badge(); };
+  '<div class="od"><nav class="od-list" aria-label="Orders"><div class="od-rows"></div></nav><div class="od-main">' + orderPage(orderOf(picked)) + '</div></div>';
+/* Rows are kept and moved rather than redrawn, so they can glide to their new spot. */
+function drawList(still) {
+  const l = app.querySelector('.od-rows'); if (!l) return; const old = new Map([...l.children].map((n) => [n.key, n])), play = Motion.flip([...l.children], (n) => n.key), focused = document.activeElement;
+  const next = orderList().map(([key, html]) => { const o = old.get(key); if (o && o.html === html) return o; const t = document.createElement('template'); t.innerHTML = html; const n = t.content.firstChild; n.key = key; n.html = html; return n; });
+  if (next.length !== l.children.length || next.some((n, i) => n !== l.children[i])) { const held = l.contains(focused); l.replaceChildren(...next); if (!still) play(next); if (held) focused.focus({ preventScroll: true }); }
+  l.querySelectorAll('.od-row').forEach((n) => n.dataset.code === picked ? n.setAttribute('aria-current', 'true') : n.removeAttribute('aria-current'));
+  app.querySelectorAll('.od-filters button').forEach((b) => { const k = b.dataset.value, n = String(k === 'all' ? orders.length : shelf(k).length), c = b.querySelector('b'); b.setAttribute('aria-pressed', String(k === filter)); if (c.textContent !== n) { if (c.textContent) bump(c); c.textContent = n; } });
+  place(); badge();
+}
+const bump = (n) => Motion.run(n, [{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], { duration: 420 });
+/* Puts every sliding highlight where it belongs. */
+function place() {
+  const $ = (q) => app.querySelector(q);
+  Motion.glide($('.areas'), $('.areas [aria-current]')); Motion.glide($('.tabs'), $('[data-tab][aria-selected="true"]')); Motion.glide($('.od-filters'), $('.od-filters [aria-pressed="true"]'));
+  Motion.glide($('.od-list'), $('.od-row[aria-current]')); Motion.glide($('.track'), $('.track [aria-current]')?.parentElement);
+  Motion.glide(box.querySelector('.preview-devices'), box.querySelector('[data-device][aria-pressed="true"]')); Motion.glide(box.querySelector('.preview-pages'), box.querySelector('[data-to][aria-pressed="true"]'));
+}
 function openOrder(code, move) {
-  picked = code; reading = true; const m = app.querySelector('.od-main'); if (!m) return; m.innerHTML = orderPage(orderOf(code)); drawList(); layout(); note(); address();
-  if (move) { m.scrollTop = 0; if (!wide()) scrollTo(0, 0); glow(m.querySelector('.od-cols')); }
+  const m = app.querySelector('.od-main'); if (!m) return; const phone = !wide(), at = (c) => [...app.querySelectorAll('.od-row')].findIndex((n) => n.dataset.code === c), way = at(code) < at(picked) ? -1 : 1, same = code === picked && (reading || !phone);
+  if (same && move) { reading = true; layout(); address(); return; }
+  if (move) Motion.ghost(phone ? app.querySelector('.od-list') : m, phone ? -28 : 0, phone ? 0 : -10 * way);
+  picked = code; reading = true; m.innerHTML = orderPage(orderOf(code)); if (move && phone) scrollTo(0, 0); drawList(); layout(); note(); address();
+  if (move) arrive(m, phone ? 36 : 0, phone ? 0 : 16 * way);
+}
+/* An order's parts settle in one after another. */
+const arrive = (m, x, y) => m.querySelectorAll('.od-back, .od-head, .track, .od-cols .panel').forEach((n, i) => Motion.enter(n, x, y, { duration: 560, delay: 70 + i * 38 }));
+function moveTrack(o) {
+  const at = statuses.findIndex(([k]) => k === o.status); app.querySelectorAll('.track li').forEach((n, i) => { n.classList.toggle('on', i <= at); n.classList.toggle('past', i < at); const b = n.firstChild; i === at ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); if (i === at) Motion.run(b.firstChild, [{ scale: 1 }, { scale: 1.22 }, { scale: 1 }], { duration: 480 }); });
 }
 function newCode() { const l = 'ABCDEFGHJKMNPQRTUVWXYZ2346789'; let c; do c = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => l[b % l.length]).join(''); while (orderOf(c)); return c; }
 function addOrder(o) { const at = new Date().toISOString(), n = { code: newCode(), status: 'new', title: '', sub: '', servings: '', date: '', time: '', name: '', phone: '', email: '', allergies: '', notes: '', price: '', message: '', shot: '', photo: '', ...o, made: at, updated: at }; orders.unshift(n); keepOrders(); return n; }
@@ -163,17 +187,23 @@ const tell = (type, more = {}) => { if (pv.ready) frame.contentWindow.postMessag
 const wide = () => innerWidth >= 760;
 frame.srcdoc = site.replace(/@@([\w-]+)@@/g, (_, n) => imgs[n]);
 
+let arriving = false, shown = null;
 function layout() {
-  const ed = view === 'editor', show = view === 'site' || (ed && pv.open);
-  document.body.classList.toggle('site', view === 'site'); document.body.classList.toggle('at-orders', view === 'orders'); document.body.classList.toggle('od-reading', view === 'orders' && reading); const head = app.querySelector('.top'); if (head) document.body.style.setProperty('--head', head.offsetHeight + 'px'); document.body.classList.toggle('preview-docked', ed && show && wide()); document.body.classList.toggle('preview-full', ed && show && !wide());
-  box.classList.toggle('is-shut', !show); box.style.visibility = show ? '' : 'hidden'; box.inert = !show;
-  const fresh = orders.filter((o) => o.status === 'new').length; const home = area === 'editor' ? 'Back to the editor' : 'Back to orders'; back.hidden = view !== 'site' || !owner; back.innerHTML = home + (fresh ? '<b>' + fresh + '</b>' : ''); back.setAttribute('aria-label', home + (fresh ? ', ' + fresh + ' new' : ''));
-  const b = app.querySelector('[data-act="preview"]'); if (b) { b.setAttribute('aria-pressed', String(pv.open)); b.textContent = pv.open ? 'Hide preview' : 'Preview'; }
-  fit(); ink(false);
+  const ed = view === 'editor', show = view === 'site' || arriving || (ed && pv.open), c = document.body.classList, was = shown, spot = box.getBoundingClientRect();
+  c.toggle('site', view === 'site'); c.toggle('full', view === 'site' || arriving); c.toggle('at-orders', view === 'orders'); c.toggle('od-reading', view === 'orders' && reading); c.toggle('preview-docked', ed && pv.open && wide()); c.toggle('preview-full', ed && pv.open && !wide());
+  const head = app.querySelector('.top'); if (head) document.body.style.setProperty('--head', head.offsetHeight + 'px');
+  shown = show; box.inert = !show;
+  if (show) { if (was !== true) { box.getAnimations().forEach((a) => a.cancel()); box.removeAttribute('style'); if (was === false && ed && !arriving) Motion.enter(box, wide() ? 28 : 0, wide() ? 0 : 28, { duration: 480 }); } }
+  else if (was && !Motion.calm()) { Object.assign(box.style, { left: spot.left + 'px', top: spot.top + 'px', width: spot.width + 'px', height: spot.height + 'px', right: 'auto', bottom: 'auto' }); Motion.done(Motion.run(box, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: wide() ? '28px 0' : '0 28px' }], { duration: 240, fill: 'forwards' })).then(() => { if (!shown) { box.removeAttribute('style'); box.style.visibility = 'hidden'; box.getAnimations().forEach((a) => a.cancel()); } }); }
+  else if (was !== false) box.style.visibility = 'hidden';
+  const fresh = orders.filter((o) => o.status === 'new').length, home = area === 'editor' ? 'Back to the editor' : 'Back to orders', hide = view !== 'site' || !owner, html = home + (fresh ? '<b>' + fresh + '</b>' : '');
+  if (back.innerHTML !== html) { back.innerHTML = html; if (!back.hidden) bump(back.querySelector('b')); } back.setAttribute('aria-label', home + (fresh ? ', ' + fresh + ' new' : '')); if (back.hidden !== hide) { back.hidden = hide; if (!hide) Motion.enter(back, 0, 24, { duration: 560, delay: 260 }); }
+  const b = app.querySelector('[data-act="preview"]'); if (b) { b.setAttribute('aria-pressed', String(pv.open)); Motion.label(b, pv.open ? 'Hide preview' : 'Preview'); }
+  if (show) fit(); place();
 }
 function fit() {
-  const stage = box.querySelector('.preview-stage'), shell = box.querySelector('.preview-frame'), r = stage.getBoundingClientRect(); if (!r.width) return;
-  const ed = view === 'editor', phone = ed && pv.device === 'phone', slim = ed && !wide(), w = !ed || slim ? r.width : phone ? 390 : 1280, frameUp = phone && !slim;
+  const stage = box.querySelector('.preview-stage'), shell = box.querySelector('.preview-frame'), r = { width: stage.clientWidth, height: stage.clientHeight }; if (!r.width) return;
+  const ed = view === 'editor' && !arriving, phone = ed && pv.device === 'phone', slim = ed && !wide(), w = !ed || slim ? r.width : phone ? 390 : 1280, frameUp = phone && !slim;
   const k = !ed || slim ? 1 : frameUp ? Math.min(1, (r.width - 32) / 390, (r.height - 32) / 700) : Math.min(1, r.width / 1280), h = frameUp ? Math.min(844, (r.height - 32) / k) : r.height / k;
   shell.classList.toggle('is-phone', frameUp); shell.style.width = w * k + 'px'; shell.style.height = h * k + 'px'; frame.style.width = w + 'px'; frame.style.height = h + 'px'; frame.style.transform = k === 1 ? '' : 'scale(' + k + ')';
   box.querySelectorAll('[data-device]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.device === pv.device)));
@@ -185,16 +215,31 @@ function push(now) {
   now ? go() : pv.timer = setTimeout(go, 250);
 }
 const showOrder = (code) => { const o = orderOf(code); pv.code = o ? code : ''; if (o) tell('order', { order: { ...o, name: o.name.replace(/ Example$/, ''), shot: pic(o.shot), photo: '' } }); else tell('missing', { code }); };
-const showPart = (to) => { pv.code = ''; tell('go', { to }); };
+const showPart = (to) => { pv.code = ''; tell('go', { to }); mark(to); };
+const mark = (to) => { box.querySelectorAll('[data-to]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.to === to))); if (view === 'editor') place(); };
 const follow = () => showPart(spot[tab]);
-box.addEventListener('click', (e) => { const p = e.target.closest('[data-to]'), d = e.target.closest('[data-device]'); if (p) showPart(p.dataset.to); if (d) { pv.device = d.dataset.device; fit(); } });
+box.addEventListener('click', (e) => { const p = e.target.closest('[data-to]'), d = e.target.closest('[data-device]'); if (p) showPart(p.dataset.to); if (d && pv.device !== d.dataset.device) { pv.device = d.dataset.device; fit(); place(); Motion.run(frame, [{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }], { duration: 560 }); } });
 
 const titles = { site: 'Curvy’s Cupcakes & Confections', editor: 'Curvy’s website editor', orders: 'Curvy’s orders' };
 function address(push) { if (!web) return; const to = view === 'orders' && picked && reading ? '/orders?code=' + picked : view === 'site' && pv.code ? '/order?code=' + pv.code : paths[view]; if (location.pathname + location.search !== to) history[push ? 'pushState' : 'replaceState'](null, '', to); }
+let handoff = 0;
 function go(next, code, quiet) {
-  view = next; if (next !== 'site') { owner = true; area = next; render(); scrollTo(0, 0); }
-  layout(); push(true); if (next === 'site') code ? showOrder(code) : showPart('#top'); else if (next === 'editor') follow();
-  document.title = titles[next]; if (!quiet) address(true);
+  const from = view, y = scrollY, docked = from === 'editor' && pv.open && wide() ? box.getBoundingClientRect() : null, motion = !Motion.calm(), c = document.body.classList;
+  clearTimeout(handoff); arriving = false; c.remove('leaving');
+  if (next !== 'site' && from !== 'site' && from !== next) Motion.ghost(app.querySelector('#view'), next === 'editor' ? -22 : 22, 0);
+  view = next; if (motion && next !== 'site' && from === 'site') arriving = true;
+  if (next !== 'site') { owner = true; area = next; render(); scrollTo(0, 0); }
+  if (motion && next === 'site' && from !== 'site') { document.body.style.setProperty('--y', -y + 'px'); document.body.style.setProperty('--w', (docked ? docked.left : innerWidth) + 'px'); c.add('leaving'); handoff = setTimeout(() => c.remove('leaving'), 620); }
+  if (arriving) handoff = setTimeout(() => { arriving = false; if (view === 'editor' && pv.open) Motion.run(box, [{ opacity: 0 }, { opacity: 1 }], { duration: 420 }); layout(); }, 230);
+  layout(); push(true); if (next === 'site') code ? showOrder(code) : from === 'editor' && !pv.code ? 0 : showPart('#top'); else if (next === 'editor') follow();
+  document.title = titles[next]; if (!quiet) address(true); if (from === next) return;
+  if (next === 'site') docked ? Motion.run(box, [{ clipPath: `inset(${docked.top}px ${innerWidth - docked.right}px ${innerHeight - docked.bottom}px ${docked.left}px round 14px)` }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: 600 }) : Motion.run(box, [{ opacity: 0, scale: .985 }, { opacity: 1, scale: 1 }], { duration: 460 });
+  else { if (from === 'site') Motion.run(app, [{ opacity: 0 }, { opacity: 1 }], { duration: 170, easing: 'linear' }); settle(from === 'site' ? 0 : next === 'editor' ? 26 : -26, from === 'site' ? 18 : 0); }
+}
+/* New content comes in from the side it lives on. */
+function settle(x, y) {
+  const v = app.querySelector('#view'); if (view === 'orders') { Motion.enter(v.querySelector('.od-bar'), x, y, { duration: 560, delay: 70 }); Motion.enter(v.querySelector('.od-list'), x, y, { duration: 560, delay: 105 }); if (wide() || reading) arrive(v.querySelector('.od-main'), x, y); return; }
+  [...v.children].slice(0, 7).forEach((n, i) => Motion.enter(n, x, y, { duration: 560, delay: 70 + i * 42 }));
 }
 /* Coming back from the website: if a request was just sent, open it. */
 function home(to) { if (arrived && orderOf(arrived)) { picked = arrived; to = 'orders'; filter = 'all'; search = ''; reading = true; } arrived = null; go(to); }
@@ -205,7 +250,7 @@ addEventListener('popstate', () => { const p = location.pathname, c = new URLSea
 addEventListener('storage', (e) => {
   if (e.key === 'curvys-orders') {
     const had = new Set(orders.map((o) => o.code)); orders = store.get('orders') || examples(); if (view === 'site' && pv.code) showOrder(pv.code);
-    if (view === 'orders') { drawList(); if (!app.querySelector('.od-main').contains(document.activeElement)) app.querySelector('.od-main').innerHTML = orderPage(orderOf(picked)); }
+    if (view === 'orders') { drawList(); if (!app.querySelector('.od-main').contains(document.activeElement)) { app.querySelector('.od-main').innerHTML = orderPage(orderOf(picked)); place(); } }
     badge(); layout(); const n = orders.find((o) => !had.has(o.code) && o.status === 'new'); if (n && view !== 'site') say('is-ok', 'New request from ' + esc(first(n)) + '.');
   }
   if (e.key === 'curvys-content') { const clean = !dirty(); saved = fill(store.get('content')); if (clean) { state = clone(saved); if (view === 'editor') rerender(); } push(true); }
@@ -213,7 +258,9 @@ addEventListener('storage', (e) => {
 
 addEventListener('message', (e) => {
   const m = e.data; if (e.source !== frame.contentWindow || !m?.curvys) return;
-  if (m.type === 'ready') { pv.ready = true; pv.sent = ''; box.classList.add('is-ready'); push(true); if (view === 'editor') follow(); if (start === 'order' && !owner) showOrder((asked || '').toUpperCase()); }
+  if (m.type === 'painted') box.classList.add('is-ready');
+  if (m.type === 'part' && view === 'editor' && !pv.code) mark(m.to);
+  if (m.type === 'ready') { pv.ready = true; pv.sent = ''; push(true); if (view === 'editor') follow(); if (start === 'order' && !owner) showOrder((asked || '').toUpperCase()); }
   if (m.type === 'page') pv.code = '';
   if (m.type === 'owner') home('orders');
   if (m.type === 'open') showOrder(m.code);
@@ -226,37 +273,37 @@ addEventListener('message', (e) => {
 
 /* ---------- drawing the editor ---------- */
 function render() {
-  const od = view === 'orders', part = (id, label) => '<button type="button" data-act="area" data-value="' + id + '"' + (id === view ? ' aria-current="page"' : '') + '>' + label + '</button>';
-  app.innerHTML = '<header class="top"><div class="top-row"><img src="' + imgs.logo + '" alt="Curvy’s Cupcakes and Confections" width="82" height="54"><nav class="areas" aria-label="Orders or website">' + part('orders', 'Orders') + part('editor', 'Edit website') + '</nav><span class="spacer"></span><button type="button" class="quiet" data-act="view"><span>View <span class="lg">web</span>site</span></button></div>' +
-    (od ? '' : '<nav class="tabs" role="tablist" aria-label="Parts of the website">' + tabs.map(([id, l]) => '<button type="button" role="tab" data-act="tab" data-tab="' + id + '" aria-selected="' + (id === tab) + '">' + l + '</button>').join('') + '<span class="tab-ink" aria-hidden="true"></span></nav>') + '</header>' +
-    '<main id="view">' + (od ? views.orders() : views[tab]()) + '</main>' +
-    '<p class="demo-note">Demo: ' + (od ? 'these orders are examples, and everything' : 'everything') + ' saves in this browser only. <button type="button" class="quiet" data-act="reset">Start over</button></p>' +
-    (od ? '<p class="status toast" role="status" aria-live="polite"></p>' : '<div class="savebar"><div class="savebar-row"><p class="status" role="status" aria-live="polite"></p><button type="button" class="quiet" data-act="undo">Discard</button><button type="button" class="secondary" data-act="preview">Preview</button><button type="button" class="primary" data-act="save">Publish changes</button></div></div>') + '<input type="file" id="picker" accept="image/*" hidden>';
-  badge(); bar(); layout();
+  const od = view === 'orders', part = (id, label) => '<button type="button" data-act="area" data-value="' + id + '">' + label + '</button>';
+  if (!app.querySelector('.top')) app.innerHTML = '<header class="top"><div class="top-row"><img src="' + imgs.logo + '" alt="Curvy’s Cupcakes and Confections" width="82" height="54"><nav class="areas" aria-label="Orders or website">' + part('orders', 'Orders') + part('editor', 'Edit website') + '</nav><span class="spacer"></span><button type="button" class="quiet" data-act="view"><span>View <span class="lg">web</span>site</span></button></div><div class="tab-slot"></div></header><main id="view"></main><p class="demo-note"></p><div class="foot"></div><input type="file" id="picker" accept="image/*" hidden>';
+  app.querySelectorAll('.areas button').forEach((b) => b.dataset.value === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  const slot = app.querySelector('.tab-slot'), had = Boolean(slot.firstChild);
+  if (od) slot.innerHTML = ''; else if (!had) { slot.innerHTML = '<nav class="tabs" role="tablist" aria-label="Parts of the website">' + tabs.map(([id, l]) => '<button type="button" role="tab" data-act="tab" data-tab="' + id + '" aria-selected="' + (id === tab) + '">' + l + '</button>').join('') + '</nav>'; Motion.enter(slot.firstChild, 0, -10); }
+  app.querySelector('#view').innerHTML = od ? views.orders() : views[tab]();
+  app.querySelector('.demo-note').innerHTML = 'Demo: ' + (od ? 'these orders are examples, and everything' : 'everything') + ' saves in this browser only. <button type="button" class="quiet" data-act="reset">Start over</button>';
+  if (od || !had) app.querySelector('.foot').innerHTML = od ? '<p class="status toast" role="status" aria-live="polite"></p>' : '<div class="savebar"><div class="savebar-row"><p class="status" role="status" aria-live="polite"></p><button type="button" class="quiet" data-act="undo">Discard</button><button type="button" class="secondary" data-act="preview"></button><button type="button" class="primary" data-act="save"><span class="label">Publish changes</span></button></div></div>';
+  if (!od && !had) Motion.enter(app.querySelector('.savebar'), 0, 40, { duration: 520 });
+  drawList(true); badge(); bar();
 }
 function rerender() {
   const y = scrollY, id = document.activeElement?.id; app.querySelector('#view').innerHTML = view === 'orders' ? views.orders() : views[tab](); app.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
-  if (id) document.getElementById(id)?.focus({ preventScroll: true }); scrollTo(0, y); badge(); bar(); ink(false);
+  drawList(true); if (id) document.getElementById(id)?.focus({ preventScroll: true }); scrollTo(0, y); badge(); bar(); place();
 }
-function badge() { const n = shelf('new').length, b = app.querySelector('[data-act="area"][data-value="orders"]'); if (b) b.innerHTML = 'Orders' + (n ? '<span class="count" aria-label="' + n + ' new">' + n + '</span>' : ''); }
-function ink(move) { const i = app.querySelector('.tab-ink'), c = app.querySelector('[data-tab][aria-selected="true"]'); if (!i || !c) return; i.classList.toggle('is-moving', move && !still()); i.style.transform = 'translateX(' + c.offsetLeft + 'px)'; i.style.width = c.offsetWidth + 'px'; }
+function badge() { const n = shelf('new').length, b = app.querySelector('[data-act="area"][data-value="orders"]'), html = 'Orders' + (n ? '<span class="count" aria-label="' + n + ' new">' + n + '</span>' : ''); if (b && b.innerHTML !== html) { const had = b.querySelector('.count'); b.innerHTML = html; if (n) had ? bump(b.lastChild) : Motion.run(b.lastChild, [{ scale: 0 }, { scale: 1 }], { duration: 420 }); place(); } }
 function bar() {
   const s = app.querySelector('.status'); if (!s) return; if (view === 'orders') return note(); const d = dirty();
-  s.innerHTML = status.text || (d ? 'Unpublished changes. Check the preview, then publish.' : 'Everything is published.'); s.className = 'status ' + (status.kind || (d ? 'is-dirty' : ''));
-  app.querySelector('[data-act="save"]').disabled = !d; app.querySelector('[data-act="undo"]').hidden = !d;
+  const words = status.text || (d ? 'Unpublished changes. Check the preview, then publish.' : 'Everything is published.'); if (s.words !== words) { const had = s.words; s.words = words; s.innerHTML = words; if (had) Motion.enter(s, 0, 8, { duration: 380 }); } s.className = 'status ' + (status.kind || (d ? 'is-dirty' : ''));
+  app.querySelector('[data-act="save"]').disabled = !d; const u = app.querySelector('[data-act="undo"]'); if (u.hidden === d) { u.hidden = !d; if (d) Motion.enter(u, 10, 0); }
 }
 let draftTimer; function changed() { status = { kind: '', text: '' }; bar(); push(); clearTimeout(draftTimer); draftTimer = setTimeout(() => dirty() ? store.set('draft', state) : store.drop('draft'), 400); }
 let noteTimer; function note() { const s = app.querySelector('.toast'); if (!s) return; clearTimeout(noteTimer); s.innerHTML = status.text; s.className = 'status toast ' + status.kind + (status.text ? ' is-up' : ''); if (status.text) noteTimer = setTimeout(() => { status = { kind: '', text: '' }; s.classList.remove('is-up'); }, 3200); }
 const say = (kind, text) => { status = { kind, text }; bar(); };
-const glow = (n) => { if (!n || still()) return; n.classList.add('is-entering'); setTimeout(() => n.classList.remove('is-entering'), 900); };
-const leave = (n) => { if (!n || still()) return Promise.resolve(); n.classList.add('is-leaving'); return new Promise((r) => setTimeout(r, 200)); };
 
 /* ---------- editing ---------- */
 app.addEventListener('input', (e) => {
   const t = e.target; if (t.id === 'od-search') { search = t.value; drawList(); return; }
   if (t.dataset.orderField) {
     const o = orderOf(t.dataset.code); o[t.dataset.orderField] = t.dataset.orderField === 'price' ? t.value.replace(/[^\d.,]/g, '') : t.value; o.updated = new Date().toISOString();
-app.querySelector('.od-head h1').textContent = headline(o); app.querySelector('.od-head p').textContent = line(o); app.querySelector('[data-facts]').innerHTML = facts(o); drawList(); keepOrders(); return;
+    app.querySelector('.od-head h1').textContent = headline(o); app.querySelector('.od-head p').textContent = line(o); app.querySelector('[data-facts]').innerHTML = facts(o); drawList(); keepOrders(); return;
   }
   if (t.dataset.path && t.type !== 'checkbox') { setAt(t.dataset.path, t.value); changed(); if (/^(cakes|frosts)\./.test(t.dataset.path)) { clearTimeout(aimTimer); aimTimer = setTimeout(() => { pv.focused = null; point(t.dataset.path); }, 420); } }
 });
@@ -270,12 +317,12 @@ app.addEventListener('toggle', (e) => {
 app.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return; const { act, path, code } = b.dataset, i = Number(b.dataset.index);
   if (act !== 'save') status = { kind: '', text: '' };
-  if (act === 'tab') { if (b.dataset.tab === tab) return; tab = b.dataset.tab; rerender(); ink(true); scrollTo(0, 0); const v = app.querySelector('#view'); glow(v); follow(); return; }
+  if (act === 'tab') { if (b.dataset.tab === tab) return; const list = tabs.map(([id]) => id), way = list.indexOf(b.dataset.tab) > list.indexOf(tab) ? 1 : -1; Motion.ghost(app.querySelector('#view'), -22 * way, 0); tab = b.dataset.tab; rerender(); scrollTo(0, 0); settle(26 * way, 0); const row = b.parentElement; row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: Motion.calm() ? 'auto' : 'smooth' }); follow(); return; }
   if (act === 'area') { if (b.dataset.value !== view) { if (b.dataset.value === 'orders') reading = false; go(b.dataset.value); } return; }
   if (act === 'read') return openOrder(code, true);
-  if (act === 'to-list') { reading = false; layout(); address(); app.querySelector('.od-row[aria-current]')?.focus(); return; }
-  if (act === 'filter') { filter = b.dataset.value; drawList(); app.querySelector('.od-filters [aria-pressed="true"]').focus(); return; }
-  if (act === 'preview') { pv.open = !pv.open; layout(); return; }
+  if (act === 'to-list') { Motion.ghost(app.querySelector('.od-main'), 36, 0); reading = false; layout(); address(); Motion.enter(app.querySelector('.od-bar'), -28, 0, { delay: 60 }); Motion.enter(app.querySelector('.od-list'), -28, 0, { duration: 520, delay: 80 }); app.querySelector('.od-row[aria-current]')?.focus(); return; }
+  if (act === 'filter') { filter = b.dataset.value; drawList(); return; }
+  if (act === 'preview') { document.body.classList.add('easing'); setTimeout(() => document.body.classList.remove('easing'), 520); pv.open = !pv.open; layout(); return; }
   if (act === 'view') return go('site');
   if (act === 'save') return save();
   if (act === 'undo') { if (await ask('Throw away your unpublished changes? The website stays as it is now.', 'Discard', true)) { state = clone(saved); store.drop('draft'); rerender(); push(true); } return; }
@@ -284,25 +331,25 @@ app.addEventListener('click', async (e) => {
     const [key] = path.split('.'); if (!b.checked && key !== 'tops' && state[key].filter((x) => x.on).length < 2) { b.checked = true; return say('is-error', 'Keep at least one on the menu.'); }
     setAt(path, b.checked); b.closest('.flavor').classList.toggle('is-off', !b.checked); changed(); return;
   }
-  if (act === 'add-flavor') { const color = (path === 'cakes' ? ['#e58aa0', '#7b4a2e'] : ['#b79be0', '#d9a066', '#8fd3c8']).find((c) => !state[path].some((x) => x.color === c)) || '#e8c9a0'; state[path].push({ id: 'own-' + Date.now(), name: '', color, on: true }); rerender(); changed(); const rows = app.querySelectorAll('[data-path^="' + path + '."][type=text]'); const last = rows[rows.length - 1]; glow(last.closest('.flavor')); last.focus(); return; }
-  if (act === 'remove') { await leave(b.closest('.flavor')); state[path].splice(i, 1); if (!state[path].some((x) => x.on)) state[path][0].on = true; rerender(); changed(); return; }
+  if (act === 'add-flavor') { const color = (path === 'cakes' ? ['#e58aa0', '#7b4a2e'] : ['#b79be0', '#d9a066', '#8fd3c8']).find((c) => !state[path].some((x) => x.color === c)) || '#e8c9a0'; state[path].push({ id: 'own-' + Date.now(), name: '', color, on: true }); rerender(); changed(); const rows = app.querySelectorAll('[data-path^="' + path + '."][type=text]'); const last = rows[rows.length - 1]; Motion.fold(last.closest('.flavor'), true); last.focus({ preventScroll: true }); return; }
+  if (act === 'remove') { b.closest('.flavor').inert = true; await Motion.fold(b.closest('.flavor'), false); state[path].splice(i, 1); if (!state[path].some((x) => x.on)) state[path][0].on = true; rerender(); changed(); return; }
   if (act === 'clear') { setAt(path, null); rerender(); changed(); return; }
   if (act === 'pick') { const p = app.querySelector('#picker'); p.value = ''; p.onchange = () => p.files[0] && receive(p.files[0], path); p.click(); return; }
   if (act === 'status') {
-    const o = orderOf(code); if (o.status === b.dataset.value) return; const was = shelfOf(o); o.status = b.dataset.value; o.updated = new Date().toISOString(); keepOrders(); openOrder(code);
-    app.querySelector('.track [aria-current]').focus({ preventScroll: true }); const now = shelfOf(o); say('is-ok', 'Saved. ' + (was === now ? '' : 'Moved to ' + shelves.find(([k]) => k === now)[1] + '. ') + esc(first(o) ? first(o) + '’s' : 'Their') + ' page is updated.'); return;
+    const o = orderOf(code); if (o.status === b.dataset.value) return; const was = shelfOf(o); o.status = b.dataset.value; o.updated = new Date().toISOString(); keepOrders(); moveTrack(o); app.querySelector('.od-head p').textContent = line(o); drawList();
+    const now = shelfOf(o); say('is-ok', 'Saved. ' + (was === now ? '' : 'Moved to ' + shelves.find(([k]) => k === now)[1] + '. ') + esc(first(o) ? first(o) + '’s' : 'Their') + ' page is updated.'); return;
   }
   if (act === 'add-order') { const o = addOrder({ status: 'confirmed' }); filter = 'all'; search = ''; app.querySelector('#od-search').value = ''; openInfo.add(o.code); openOrder(o.code, true); app.querySelector('[data-order-field="title"]').focus(); return; }
-  if (act === 'delete-order') { if (!await ask('Delete “' + headline(orderOf(code)) + '”? Their order page stops working.', 'Delete order', true)) return; orders = orders.filter((o) => o.code !== code); keepOrders(); picked = (shelf('new')[0] || shelf('next')[0] || orders[0])?.code || null; reading = false; rerender(); layout(); address(); say('is-ok', 'Order deleted.'); return; }
+  if (act === 'delete-order') { if (!await ask('Delete “' + headline(orderOf(code)) + '”? Their order page stops working.', 'Delete order', true)) return; orders = orders.filter((o) => o.code !== code); keepOrders(); const m = app.querySelector('.od-main'); Motion.ghost(m, 0, 10); picked = (shelf('new')[0] || shelf('next')[0] || orders[0])?.code || null; reading = false; m.innerHTML = orderPage(orderOf(picked)); drawList(); layout(); address(); if (wide()) arrive(m, 0, 14); say('is-ok', 'Order deleted.'); return; }
   if (act === 'see') return go('site', code);
-  if (act === 'copy') { const f = document.getElementById('l-' + code); let ok = false; try { await navigator.clipboard.writeText(link(code)); ok = true; } catch { f.select(); try { ok = document.execCommand('copy'); } catch { /* selected for them instead */ } } b.textContent = ok ? 'Copied' : 'Selected'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }
+  if (act === 'copy') { const f = document.getElementById('l-' + code); let ok = false; try { await navigator.clipboard.writeText(link(code)); ok = true; } catch { f.select(); try { ok = document.execCommand('copy'); } catch { /* selected for them instead */ } } Motion.label(b, ok ? 'Copied' : 'Selected', ok); clearTimeout(b.timer); b.timer = setTimeout(() => Motion.label(b, 'Copy'), 1600); }
 });
 
 async function receive(file, path) {
   if (!/^image\//.test(file.type)) return say('is-error', 'Choose a photo.');
   try {
     const m = await createImageBitmap(file), k = Math.min(1, 1300 / Math.max(m.width, m.height)), c = document.createElement('canvas'); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); c.getContext('2d').drawImage(m, 0, 0, c.width, c.height);
-    setAt(path, { src: c.toDataURL('image/jpeg', 0.82), alt: getAt(path)?.alt || '' }); rerender(); changed(); pv.focused = null; setTimeout(() => point(path), 320); say('is-dirty', 'Photo added. Check the preview, then publish.');
+    setAt(path, { src: c.toDataURL('image/jpeg', 0.82), alt: getAt(path)?.alt || '' }); rerender(); changed(); Motion.run(app.querySelector('[data-act="pick"][data-path="' + path + '"]')?.closest('.media').querySelector('.thumb img'), [{ opacity: 0, scale: 1.12 }, { opacity: 1, scale: 1 }], { duration: 700 }); pv.focused = null; setTimeout(() => point(path), 320); say('is-dirty', 'Photo added. Check the preview, then publish.');
   } catch { say('is-error', 'That photo couldn’t be opened. Try a JPEG or PNG.'); }
 }
 function save() {
@@ -310,10 +357,11 @@ function save() {
   const names = (l) => new Set(l.map((x) => x.name.trim().toLowerCase())).size === l.length; if (!names(state.cakes) || !names(state.frosts)) return say('is-error', 'Two flavors have the same name. Change one of them.');
   if (!store.set('content', state)) return say('is-error', 'This browser is out of space for the demo. Remove a photo and try again.');
   saved = clone(state); clearTimeout(draftTimer); store.drop('draft'); say('is-ok', 'Published. Your changes are on the website.');
-  const b = app.querySelector('[data-act="save"]'); b.classList.add('is-done'); b.textContent = 'Published'; setTimeout(() => { b.classList.remove('is-done'); b.textContent = 'Publish changes'; }, 1800);
+  const b = app.querySelector('[data-act="save"]'); b.classList.add('is-done'); Motion.label(b, 'Published', true); setTimeout(() => { b.classList.remove('is-done'); Motion.label(b, 'Publish changes'); }, 1900);
 }
 
 window.curvys = { go, get orders() { return orders; }, get state() { return state; }, store };
 boot(); pv.device = innerWidth >= 1080 ? 'desktop' : 'phone'; if (!wide()) pv.open = false;
-if (view !== 'site') render(); layout(); document.title = titles[view];
+if (view !== 'site') { render(); settle(0, 18); } layout(); document.title = titles[view];
+let lifted = false; addEventListener('scroll', () => { if (lifted !== scrollY > 4) { lifted = !lifted; document.body.classList.toggle('scrolled', lifted); } }, { passive: true }); document.fonts?.ready.then(place);
 })();

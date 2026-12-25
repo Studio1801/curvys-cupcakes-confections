@@ -1,6 +1,7 @@
 var f=document.getElementById('form-view'),t=document.getElementById('sent-view');
-document.getElementById('order-form').addEventListener('submit',function(e){e.preventDefault();f.hidden=true;t.hidden=false});
-document.getElementById('again').addEventListener('click',function(){t.hidden=true;f.hidden=false});
+function swapForm(sent){if(t.hidden!==sent)return;var a=sent?f:t,b=sent?t:f;Motion.ghost(a,0,-10);Motion.resize(a.parentElement,function(){a.hidden=true;b.hidden=false});(sent?b.firstElementChild.children:b.children[0].children).length&&[].forEach.call(sent?b.firstElementChild.children:[b],function(n,i){Motion.enter(n,0,18,{duration:600,delay:90+i*70})})}
+document.getElementById('order-form').addEventListener('submit',function(e){e.preventDefault();swapForm(true)});
+document.getElementById('again').addEventListener('click',function(){swapForm(false)});
 document.querySelectorAll('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(e){var d=document.querySelector(a.getAttribute('href'));if(d){e.preventDefault();d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}})});
 function setupHero(root) {
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -59,4 +60,4 @@ function setupHero(root) {
     return () => { later.forEach(clearTimeout); cancelAnimationFrame(raf); ev.forEach(([n, f]) => root.removeEventListener(n, f)); };
   }
 setupHero(document.getElementById('top'));
-CurvysKitchen.mount(document.getElementById('flavors'),function(){t.hidden=true;f.hidden=false});
+CurvysKitchen.mount(document.getElementById('flavors'),function(){swapForm(false)});

@@ -12,8 +12,9 @@ const inline = (code) => code.replaceAll('</script', '<\\/script');
 
 const bundled = await build({ entryPoints: ['src/kitchen.js'], bundle: true, minify: true, format: 'iife', target: 'es2021', write: false, legalComments: 'eof' });
 const kitchen = bundled.outputFiles[0].text;
-const [site, siteCss, pageCss, siteJs, bridge, editorCss, editorJs, content] = await Promise.all(
-  ['site.html', 'site.css', 'order-page.css', 'site.js', 'bridge.js', 'editor.css', 'editor.js', 'content.json'].map((name) => read('src/' + name)));
+const [site, motionCss, motionJs, siteOnly, pageCss, siteBase, bridge, editorBase, editorMain, content] = await Promise.all(
+  ['site.html', 'motion.css', 'motion.js', 'site.css', 'order-page.css', 'site.js', 'bridge.js', 'editor.css', 'editor.js', 'content.json'].map((name) => read('src/' + name)));
+const siteCss = motionCss + siteOnly, siteJs = motionJs + siteBase, editorCss = motionCss + editorBase, editorJs = motionJs + editorMain;
 const photos = (await readdir('assets/img')).map((file) => [file.replace(/\.\w+$/, ''), file]);
 
 const base64 = async (path, type) => 'data:' + type + ';base64,' + (await readFile(path)).toString('base64');
@@ -70,7 +71,7 @@ const siteHtml = fill(site, {
 const images = Object.fromEntries(photos.map(([name, file]) => [name, '/assets/img/' + file]));
 for (const [name, start, title] of pages) {
   await writeFile(`dist/${name}.html`, shell({ web: ' data-web="1"', start, title, siteHtml, images,
-    head: `<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="${files.editorCss}">`, script: `<script src="${files.editorJs}"></script>` }));
+    head: `<link rel="preload" href="/assets/fonts/dm-sans-400.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="preload" href="/assets/fonts/${start === 'site' || start === 'order' ? 'anton-400' : 'dm-sans-500'}.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="${files.editorCss}">`, script: `<script src="${files.editorJs}"></script>` }));
 }
 await writeFile('dist/robots.txt', 'User-agent: *\nDisallow: /\n');
 

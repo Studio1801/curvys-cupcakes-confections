@@ -1,0 +1,8 @@
+/* One feel for everything that moves, on the website and the owner's side. */
+:root { --out: cubic-bezier(.22, 1, .36, 1); --spring: cubic-bezier(.3, 1.2, .5, 1); --soft: cubic-bezier(.4, 0, .2, 1); }
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --spring: linear(0, .043, .146, .276, .411, .54, .653, .749, .826, .886, .931, .964, .986, 1.001, 1.009, 1.014, 1.015, 1.015, 1.013, 1.012, 1.01, 1.008, 1.006, 1.004, 1.003, 1.002, 1.001, 1.001, 1); }
+}
+button, a, summary, label, select { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* The highlight that slides between choices. */
+.glider { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; transition: transform .5s var(--spring), width .5s var(--spring), height .5s var(--spring), opacity .2s; }

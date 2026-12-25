@@ -7,7 +7,7 @@
   const pics = {}; all('img[data-n]').forEach((i) => { pics['img:' + i.dataset.n] = i.src; });
   const url = (s) => pics[s] || s, get = (o, p) => p.split('.').reduce((n, k) => n?.[k], o);
   const page = $('#page'), track = $('#track'), bench = $('#flavors');
-  let C = null, shown = null, mode = 'home', code = '';
+  let C = null, shown = null, mode = 'home', code = '', hush = 0;
 
   function apply(c) {
     C = c;
@@ -41,20 +41,27 @@
   const top = (right, h, p) => '<div class="tk-top"><div class="tk-in"><div class="tk-bar"><button type="button" data-home>Curvy’s</button><span>' + right + '</span></div><h1>' + h + '</h1><p>' + p + '</p></div></div>';
 
   function find(missed) {
-    track.innerHTML = top('', 'Track your order', 'Type in the code from your confirmation.') + '<div class="tk-body"><form class="tk-find"><label>Order code<input name="code" maxlength="12" autocomplete="off" required value="' + esc(missed || '') + '"></label><button type="submit">Find it</button>' + (missed ? '<p role="alert">No order matches that code. Check it and try again.</p>' : '') + '</form></div>';
+    last = {}; drawn = ''; track.innerHTML = top('', 'Track your order', 'Type in the code from your confirmation.') + '<div class="tk-body"><form class="tk-find"><label>Order code<input name="code" maxlength="12" autocomplete="off" required value="' + esc(missed || '') + '"></label><button type="submit">Find it</button>' + (missed ? '<p role="alert">No order matches that code. Check it and try again.</p>' : '') + '</form></div>';
   }
+  let last = {}, drawn = '';
   function order(o) {
-    shown = o;
+    shown = o; const all_ = JSON.stringify([o, C?.business]); if (drawn === all_ && track.firstChild && !$('.tk-find', track)) return; drawn = all_;
     const at = Math.max(0, steps.findIndex(([k]) => k === o.status)), s = steps[at], b = C?.business || {}, row = (k, v, f) => v ? '<dt>' + k + '</dt><dd' + (f ? ' data-f="' + f + '"' : '') + '>' + v + '</dd>' : '';
-    const moved = track.dataset.at !== o.code + at; track.dataset.at = o.code + at;
+    const same = last.code === o.code, moved = !same || last.at !== at, from = same ? last.at : -1;
     track.innerHTML = top('Order ' + esc(o.code), s[2], (o.name ? 'Hi ' + esc(o.name.split(' ')[0]) + '. ' : '') + s[3]) +
-      '<div class="tk-body"><ol class="tk-steps" data-f="status">' + steps.map(([, label], i) => '<li class="' + (i <= at ? 'on' : '') + (i === at ? ' here' : '') + '"' + (i === at ? ' aria-current="step"' : '') + '><svg viewBox="0 0 64 78" aria-hidden="true"' + (moved ? '' : ' style="animation:none"') + '>' + layers.slice(0, i + 1).join('') + '</svg>' + label + '</li>').join('') + '</ol>' +
+      '<div class="tk-body"><ol class="tk-steps" data-f="status">' + steps.map(([, label], i) => '<li class="' + (i <= at ? 'on' : '') + (i === at ? ' here' : '') + (moved && i <= at && i > from ? ' fresh' : '') + '" style="--d:' + Math.max(0, i - Math.max(from, 0)) + '"' + (i === at ? ' aria-current="step"' : '') + '><svg viewBox="0 0 64 78" aria-hidden="true">' + layers.slice(0, i + 1).join('') + '</svg>' + label + '</li>').join('') + '</ol>' +
       '<div class="tk-two"><div>' + (o.shot ? '<img class="tk-pic" src="' + esc(o.shot) + '" alt="' + esc(o.title) + '">' : '') +
       (o.message ? '<div class="tk-note" data-f="message"><h2>A note from Sara</h2><p>' + esc(o.message) + '</p>' + (o.updated ? '<small>' + new Date(o.updated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '</small>' : '') + '</div>' : '') + '</div>' +
       '<div class="tk-card" data-f="details"><h2>' + esc(o.title || 'Your order') + '</h2><dl>' + row('What', esc(o.sub), 'sub') + row('Servings', esc(o.servings || ''), 'servings') + row('Date', esc(day(o.date) + clock(o.time)), 'date') + row('Price', o.price ? '$' + esc(o.price) : 'Sara will reply with a price', 'price') + row('Allergies', esc(o.allergies), 'allergies') + row('Notes', esc(o.notes).replace(/\n/g, '<br>'), 'notes') + (at > 0 && at < 4 ? row('Pickup', esc(b.pickup), 'pickup') : '') + '</dl></div></div>' +
       '<p class="tk-help">Questions or changes? Call <a href="tel:+1' + esc(String(b.phone || '').replace(/\D/g, '')) + '">' + esc(b.phone) + '</a> or email <a href="mailto:' + esc(b.email) + '">' + esc(b.email) + '</a> and mention order ' + esc(o.code) + '.</p></div>';
+    if (same && mode === 'order') {
+      if (moved) all('h1, .tk-top p', track).forEach((n, i) => Motion.enter(n, 0, 20, { duration: 620, delay: i * 70 }));
+      ['price', 'date', 'servings', 'allergies', 'notes', 'sub'].forEach((k) => { if (last.o[k] !== o[k]) Motion.run($('[data-f="' + k + '"]', track), [{ backgroundColor: '#F0CE62' }, { backgroundColor: '#F0CE6200' }], { duration: 1400, easing: 'ease' }); });
+      if (last.o.message !== o.message && !last.o.message) Motion.run($('.tk-note', track), [{ opacity: 0, scale: .94 }, { opacity: 1, scale: 1 }], { duration: 560 });
+    }
+    last = { code: o.code, at, o: { ...o } };
   }
-  function show(next, quiet) { const change = next !== mode; mode = next; page.hidden = next !== 'home'; track.hidden = next === 'home'; if (change) { scrollTo(0, 0); dispatchEvent(new Event('resize')); } if (!quiet) say('page', { page: next }); }
+  function show(next, quiet) { const change = next !== mode; mode = next; page.hidden = next !== 'home'; track.hidden = next === 'home'; if (change) { scrollTo(0, 0); dispatchEvent(new Event('resize')); const n = next === 'home' ? page : track; Motion.run(n, [{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease' }); if (next !== 'home') all('.tk-bar, h1, .tk-top p, .tk-steps, .tk-find, .tk-two > *, .tk-help', track).forEach((e, i) => Motion.enter(e, 0, 26, { duration: 680, delay: i * 55 })); } if (!quiet) say('page', { page: next }); }
 
   /* ---------- pointing the preview at what's being edited ---------- */
   let ring = null;
@@ -99,10 +106,29 @@
     const m = e.data; if (e.source !== parent || !m || !m.curvys) return;
     if (m.type === 'content') apply(m.content);
     if (m.type === 'focus') focus(m.path);
-    if (m.type === 'go') { if (ring) focus(null); show('home', true); const n = $(m.to || '#top'); if (m.to === '#top' || !m.to) scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); else into(n, 'start'); }
+    if (m.type === 'go') { hush = Date.now() + 1100; if (ring) focus(null); show('home', true); const n = $(m.to || '#top'); if (m.to === '#top' || !m.to) scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); else into(n, 'start'); }
     if (m.type === 'order') { order(m.order); show('order', true); }
     if (m.type === 'missing') { shown = null; find(m.code); show('order', true); }
     if (m.type === 'sent') { code = m.code; $('[data-code]').textContent = m.code; into($('#order'), 'start'); }
   });
+
+  /* ---------- how the page moves ---------- */
+  const seg = $('.seg'), slide = () => Motion.glide(seg, $('[aria-pressed="true"]', seg)); new MutationObserver(slide).observe(seg, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] }); addEventListener('resize', slide); document.fonts.ready.then(slide); slide();
+  all('[data-title], [data-sub]').forEach((n) => { let was = n.textContent; new MutationObserver(() => { if (n.textContent === was) return; was = n.textContent; n.getAnimations().forEach((a) => a.cancel()); Motion.enter(n, 0, 10, { duration: 420 }); }).observe(n, { childList: true, characterData: true, subtree: true }); });
+
+  /* Sections rise in the first time they're seen. */
+  if (!Motion.calm()) {
+    const parts = all('#bakes h2, #bakes h2 + p, .bake, .khead > *, .side, .tops, .ideas, #order, #page section > div > h2, #page ol > li, [data-sara], #sara h2, #page footer > div > *').concat($('.ideas').previousElementSibling, $('[data-me]').parentElement);
+    const seen = new IntersectionObserver((list) => { let i = 0; for (const e of list) if (e.isIntersecting) { const n = e.target; seen.unobserve(n); n.style.opacity = ''; Motion.run(n, [{ opacity: 0, translate: '0 38px' }, { opacity: 1, translate: '0 0' }], { duration: 900, delay: i++ * 80 }); } }, { rootMargin: '0px 0px -7% 0px' });
+    new Set(parts).forEach((n) => { n.style.opacity = 0; seen.observe(n); });
+  }
+
+  /* Tells the editor which part of the page is showing. */
+  let part = '#top', busy = 0; const spots = ['#top', '#bakes', '#flavors', '#sara'];
+  addEventListener('scroll', () => { if (busy || mode !== 'home') return; busy = setTimeout(() => { busy = 0; if (Date.now() < hush) return; const now = spots.filter((q) => $(q).getBoundingClientRect().top < innerHeight * 0.45).at(-1) || '#top'; if (now !== part) say('part', { to: now }); part = now; }, 120); }, { passive: true });
+
   say('ready');
+  /* The opening waits for the lettering, then plays as the page fades in. */
+  const root = document.documentElement; root.classList.add('hold'); let up = false; const open = () => { if (up) return; up = true; root.classList.remove('hold'); say('painted'); };
+  Promise.all(['400 60px Anton', '400 20px "Caveat Brush"', '400 16px "DM Sans"', '700 16px "DM Sans"'].map((x) => document.fonts.load(x))).then(open, open); setTimeout(open, 1500);
 })();

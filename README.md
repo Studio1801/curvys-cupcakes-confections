@@ -38,6 +38,7 @@ Import the repository and deploy. `vercel.json` has the build settings, and no e
 | --- | --- |
 | `src/content.json` | The starting text, prices, flavors and photos |
 | `src/site.html`, `site.css`, `site.js` | The website |
+| `src/motion.js`, `motion.css` | How everything moves, shared by both sides |
 | `src/kitchen.js` | The 3D cake builder |
 | `src/bridge.js`, `order-page.css` | Shows edited content, sends orders, and draws the customer's order page |
 | `src/editor.js`, `editor.css` | The order tracker and the website editor |

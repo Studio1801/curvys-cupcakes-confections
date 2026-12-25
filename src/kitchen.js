@@ -169,7 +169,7 @@ function mount(root, send) {
     const topsIn = () => { let d = 0; for (const k of Object.keys(TOPS)) if (st.tops.has(k)) { topIn(k, d); d += 0.22; } if (st.cake === boozy) topIn('umb', d); else show.umb = 0; };
     const clearTops = () => { show.spr = show.choc = show.caramel = show.berry = show.candle = show.umb = 0; };
     const drop = (g, k, x, y, z, s, tz = 0) => { const v = show[k]; g.visible = v > 0; if (!g.visible) return; const t = clamp(v), h = t < 0.55 ? 1 - Math.pow(t / 0.55, 2) : 0, b = t > 0.55 ? Math.sin((t - 0.55) / 0.45 * Math.PI) * 0.12 : 0; g.position.set(x, y + h * 3 + b, z); g.rotation.z = tz; g.scale.setScalar(s); };
-    const white = new Color('#ffffff'); let beat = 0, snapped = false; const ray = new Raycaster(), nd = new Vector2();
+    const white = new Color('#ffffff'); let beat = 0, snapped = false, early = false; const ray = new Raycaster(), nd = new Vector2();
     const frame = () => {
       raf = 0; if (!visible || !ready) return; const t = now(), gap = t - last, dt = Math.min(0.05, gap); last = t; beat++;
       if (keep) { keep = false; run = 0; } else if (still) { still = false; run = 0; sharp(q); } else if (++run > 6 && gap < 0.4) { ema = ema ? ema * 0.9 + gap * 0.1 : gap; if (run > 18 && ema > 0.0225 && q > 0.7) { q = Math.max(0.7, q * 0.82); run = 0; ema = 0; sharp(q); } }
@@ -188,7 +188,10 @@ function mount(root, send) {
       const moving = t < until || tw_.length || hold || piping || drag || Math.abs(vel) > 0.01 || sprT < 1.6 || Math.abs(squash) > 0.002 || Math.abs(sqV) > 0.02 || bag.visible || Math.abs(want - dist) > 0.002 || wob > 0.02 || Math.abs(tiltTo - tilt) > 0.002 || Math.abs(litTo - lit) > 0.02 || Math.abs(tFro.r - mFro.color.r) + Math.abs(tFro.g - mFro.color.g) + Math.abs(tCake.r - mCake.color.r) + Math.abs(tCake.b - mCake.color.b) > 0.004;
       if (!moving) { still = true; sharp(Math.max(q, Math.min(BASE, 2))); }
       R.shadowMap.needsUpdate = !moving || q > 1.1 || beat % 2 === 0; R.render(scene, cam); if (poster && !box.dataset.on) box.dataset.on = 1;
-      if (!moving && !snapped) { snapped = true; const c = $('[data-shot]'); if (c) { const k = canvas.width / W, h = box.clientHeight, side = Math.min(W, h * 0.98), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(canvas, (W - side) / 2 * k, Math.max(0, h - side) * 0.62 * k, side * k, side * k, 0, 0, c.width, c.height); c.style.opacity = 1; } } else if (moving) snapped = false;
+      /* The ticket photo: taken as soon as the piping is done, and again once it stops turning. */
+      const made = !(tw_.length || hold || piping || bag.visible || sprT < 1.6) && Math.abs(tFro.r - mFro.color.r) + Math.abs(tFro.g - mFro.color.g) + Math.abs(tCake.r - mCake.color.r) + Math.abs(tCake.b - mCake.color.b) < 0.02;
+      if (!made) early = false; if (moving) snapped = false;
+      if ((made && !early) || (!moving && !snapped)) { early = true; if (!moving) snapped = true; const c = $('[data-shot]'); if (c) { const k = canvas.width / W, h = box.clientHeight, side = Math.min(W, h * 0.98), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(canvas, (W - side) / 2 * k, Math.max(0, h - side) * 0.62 * k, side * k, side * k, 0, 0, c.width, c.height); c.style.opacity = 1; } }
       if (moving) go(); else if (cndl.visible && lit > 0.1 && !calm.matches) { clearTimeout(nap); nap = setTimeout(() => { still = false; run = 0; last = now(); keep = true; go(); }, 110); }
     };
     const BASE = Math.min(2, devicePixelRatio || 1); let q = Math.min(1.5, BASE), cur = 0, W = 1, H = 1, run = 0, ema = 0, still = false, keep = false, until = 0, nap = 0, ready = false;

@@ -21,10 +21,10 @@
 .tk-steps svg{width:92px;height:112px;position:relative;z-index:1;overflow:visible}
 .tk-steps li:not(.on) svg{opacity:.28;filter:grayscale(1)}
 .tk-steps li::before{content:"";position:absolute;top:92px;left:-50%;width:100%;height:5px;background:#EADFC9}
-.tk-steps li:first-child::before{display:none}.tk-steps li.on::before{background:#A82A38}
+.tk-steps li::after{content:"";position:absolute;top:92px;left:-50%;width:100%;height:5px;background:#A82A38;transform:scaleX(0);transform-origin:0 50%}.tk-steps li:first-child::before,.tk-steps li:first-child::after{display:none}.tk-steps li.on::after{transform:none}.tk-steps li.fresh::after{animation:fillx .5s calc(var(--d)*.3s) cubic-bezier(.6,0,.2,1) backwards}
 .tk-steps li.on{color:#32101A}.tk-steps li.here{font-weight:700;color:#A82A38}
-.tk-steps li.here svg{transform:scale(1.16);transform-origin:50% 100%;animation:tk 1s cubic-bezier(.2,1.5,.4,1)}
-@keyframes tk{from{transform:translateY(-26px) scale(1)}}
+.tk-steps li.here svg{transform:scale(1.16);transform-origin:50% 100%}.tk-steps li.fresh svg{animation:tk .75s calc(var(--d)*.3s + .28s) var(--spring) backwards}
+@keyframes tk{from{transform:translateY(-22px) scale(.9);opacity:.28;filter:grayscale(1)}}@keyframes fillx{from{transform:scaleX(0)}}@keyframes filly{from{transform:scaleY(0)}}
 .tk-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
 .tk-note{background:#F0CE62;border-radius:24px;padding:26px 28px}
 .tk-note h2{font:400 32px/1 'Caveat Brush',cursive;text-transform:none;color:#A82A38;padding-bottom:12px}
@@ -42,7 +42,23 @@
 .tk-find p{flex-basis:100%;margin:0;color:#A82A38;font-weight:700}
 @media (max-width:720px){.tk-two{grid-template-columns:minmax(0,1fr)}
 .tk-steps{grid-template-columns:minmax(0,1fr);padding:18px 22px}.tk-steps li{align-items:flex-end;flex-direction:row;text-align:left;gap:18px;padding:7px 0;font-size:18px}.tk-steps svg{width:52px;height:63px;flex:none}
-.tk-steps li::before{left:24px;top:-14px;width:5px;height:34px}}
-@media (prefers-reduced-motion: reduce){.tk-steps li.here svg{animation:none}}
+.tk-steps li::before,.tk-steps li::after{left:24px;top:-14px;width:5px;height:34px}.tk-steps li::after{transform:scaleY(0);transform-origin:50% 0}.tk-steps li.fresh::after{animation-name:filly}}
+@media (prefers-reduced-motion: reduce){.tk-steps li.fresh svg,.tk-steps li.fresh::after{animation:none}}
 #order:has(#sent-view:not([hidden])) h3{display:none}
 @media (max-width:720px){.tk-steps li{line-height:1.6}}
+
+/* ---------- Motion ---------- */
+.hold *,.hold *::before,.hold *::after{animation-play-state:paused!important}
+.seg{position:relative}.seg button{position:relative;z-index:1;transition:color .3s var(--soft)}.seg button[aria-pressed=true]{background:none}.seg .glider{border-radius:13px;background:#F0CE62}
+.cta,.send,.shuffle,.again,.idea,.prop,.tk-find button{transition:transform .55s var(--spring),box-shadow .55s var(--spring),background-color .3s var(--soft),color .3s var(--soft)}
+.cta:active,.send:active,.shuffle:active,.again:active,.idea:active,.prop:active,.tk-find button:active{transition-duration:.09s}
+.again:active,.idea:active{transform:scale(.97)!important}.pic3{transition:transform .6s var(--spring)}.more{transition:transform .5s var(--spring),box-shadow .5s var(--spring),background-color .3s}.more[data-on]{transition-duration:.09s}
+.idea{box-shadow:0 0 0 0 #F0CE62}.treat .body,.treat:hover .body{transition:transform .6s var(--spring)}.bake{transition:transform .7s var(--spring),box-shadow .5s}.bake img{transition:transform 1.1s var(--out)}.ooze{transition:transform .8s var(--spring)}
+@media (hover:none){.cta:hover:not(:active),.send:hover:not(:active),.shuffle:hover:not(:active),.idea:hover:not(:active),.prop:hover:not(:active){transform:none!important}.prop:hover .pic3{transform:none}.bake:hover{transform:none!important}.bake:hover img,.bake:hover .ooze{transform:none}}
+#page nav a,#page footer a:not([style*="background"]),.bake a,.lk{transition:color .25s var(--soft),text-underline-offset .35s var(--out)}
+#page nav a{position:relative}#page nav a::after{content:"";position:absolute;left:0;right:0;bottom:5px;height:2px;border-radius:2px;background:#A82A38;transform:scaleX(0);transform-origin:100% 50%;transition:transform .45s var(--out)}
+#page header a:hover{text-decoration:none!important}@media (hover:hover){#page nav a:hover::after{transform:none;transform-origin:0 50%}.bake a:hover,#page footer a:hover,.lk:hover{text-underline-offset:8px}}
+input,select,textarea{transition:border-color .25s var(--soft),box-shadow .3s var(--soft),background-color .25s}input:focus,select:focus,textarea:focus{outline:0;border-color:#A82A38;box-shadow:0 0 0 5px rgba(168,42,56,.16)}
+input::file-selector-button{font:700 15px 'DM Sans',sans-serif;color:#FFF6E6;background:#32101A;border:0;border-radius:8px;padding:7px 14px;margin:-3px 14px -3px -4px;cursor:pointer;transition:background-color .25s}input::file-selector-button:hover{background:#A82A38}
+.ghost{overflow:hidden}.tk-bar button{transition:opacity .25s}.tk-bar button:hover{opacity:.75}
+@media (prefers-reduced-motion: reduce){.cta,.send,.shuffle,.again,.idea,.prop,.bake,.bake img,.ooze,.pic3,.glider,.tk-find button,#page nav a::after{transition:none!important}}
