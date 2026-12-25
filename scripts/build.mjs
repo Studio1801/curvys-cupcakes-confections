@@ -21,7 +21,7 @@ const faces = async (list, url) => (await Promise.all(list.map(async ([family, w
   `@font-face{font-family:'${family}';font-weight:${weight};font-display:swap;src:url(${await url(file)}) format('woff2')}`))).join('\n');
 const fill = (template, parts) => Object.entries(parts).reduce((text, [key, value]) => text.replace('{{' + key + '}}', () => value), template);
 
-function shell({ start, title, head, siteHtml, images, script }) {
+function shell({ web = '', start, title, head, siteHtml, images, script }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -31,7 +31,7 @@ function shell({ start, title, head, siteHtml, images, script }) {
 <title>${title}</title>
 ${head}
 </head>
-<body data-start="${start}">
+<body data-start="${start}"${web}>
 <div id="app"></div>
 <noscript><p>Turn on JavaScript to see this website.</p></noscript>
 <script type="application/json" id="d-site">${json(siteHtml)}</script>
@@ -42,7 +42,8 @@ ${script}
 </html>
 `;
 }
-const pages = [['index', 'site', 'Curvy’s Cupcakes &amp; Confections'], ['editor', 'editor', 'Curvy’s website editor']];
+const pages = [['index', 'site', 'Curvy’s Cupcakes &amp; Confections'], ['editor', 'editor', 'Curvy’s website editor'],
+  ['orders', 'orders', 'Curvy’s orders'], ['order', 'order', 'Your order | Curvy’s Cupcakes &amp; Confections']];
 
 // The deployed version: small pages, with photos, fonts and scripts as separate files the browser can keep.
 await rm('dist', { recursive: true, force: true });
@@ -68,7 +69,7 @@ const siteHtml = fill(site, {
 });
 const images = Object.fromEntries(photos.map(([name, file]) => [name, '/assets/img/' + file]));
 for (const [name, start, title] of pages) {
-  await writeFile(`dist/${name}.html`, shell({ start, title, siteHtml, images,
+  await writeFile(`dist/${name}.html`, shell({ web: ' data-web="1"', start, title, siteHtml, images,
     head: `<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="${files.editorCss}">`, script: `<script src="${files.editorJs}"></script>` }));
 }
 await writeFile('dist/robots.txt', 'User-agent: *\nDisallow: /\n');
@@ -81,7 +82,7 @@ if (single) {
     SITE_HEAD: '<style>' + [await faces(fonts, font), siteCss, pageCss].join('\n') + '</style>',
     SITE_SCRIPTS: '<script>' + inline(kitchen) + '</script>\n<script>' + inline(siteJs + '\n' + bridge) + '</script>'
   });
-  for (const [name, start, title] of pages) {
+  for (const [, start, title] of [pages[0], pages[2]]) {
     await writeFile(`preview/${start === 'site' ? 'Curvys website preview' : 'Curvys editor and orders'}.html`, shell({ start, title, siteHtml: packedSite, images: packed,
       head: '<style>' + await faces(fonts.slice(2), font) + '\n' + editorCss + '</style>', script: '<script>' + inline(editorJs) + '</script>' }));
   }

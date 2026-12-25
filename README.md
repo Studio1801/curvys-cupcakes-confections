@@ -5,7 +5,9 @@ A sample website for a home bakery in Brookfield, Connecticut, with a 3D cake bu
 | Address | What it is |
 | --- | --- |
 | `/` | The website. Customers build a cupcake or cake and send a request. |
-| `/editor` | The owner's side: orders, text, photos, prices and flavors. Also linked as **Owner** in the footer. |
+| `/orders` | The owner's order tracker. Also linked as **Owner** in the footer. |
+| `/editor` | The owner's website editor: text, photos, prices and flavors. |
+| `/order?code=K7QF2M` | One customer's order page. |
 
 ## This is a demo
 
@@ -38,7 +40,7 @@ Import the repository and deploy. `vercel.json` has the build settings, and no e
 | `src/site.html`, `site.css`, `site.js` | The website |
 | `src/kitchen.js` | The 3D cake builder |
 | `src/bridge.js`, `order-page.css` | Shows edited content, sends orders, and draws the customer's order page |
-| `src/editor.js`, `editor.css` | The editor and order tracker |
+| `src/editor.js`, `editor.css` | The order tracker and the website editor |
 | `assets/` | Photos and fonts |
 
 Font licenses are in `licenses/`.
