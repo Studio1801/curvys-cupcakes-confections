@@ -1,6 +1,6 @@
 # Curvy's Cupcakes & Confections
 
-A sample website for a home bakery in Brookfield, Connecticut, with a 3D cake builder, a website editor and an order tracker. Built with plain JavaScript and three.js.
+A sample website for a bakery in Brookfield, Connecticut, with a 3D cake builder, a website editor and an order tracker. Built with plain JavaScript and three.js.
 
 | Address | What it is |
 | --- | --- |
